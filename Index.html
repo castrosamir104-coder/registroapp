@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro de Clases con Estadísticas</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f9f9f9; }
+    h1, h2 { color: #333; }
+    section { margin-bottom: 30px; }
+    form, .registro, canvas { background: #fff; padding: 20px; border-radius: 8px; margin: 10px 0; }
+    input, textarea, select, button {
+      display: block; width: 100%; margin: 10px 0; padding: 12px;
+      font-size: 16px; border: 1px solid #ccc; border-radius: 6px;
+    }
+    button { background: #4CAF50; color: white; border: none; cursor: pointer; }
+    button:hover { background: #45a049; }
+    .registro { box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    canvas { display: block; margin: auto; }
+  </style>
+</head>
+<body>
+  <h1>App Educativa - Registro de Clases</h1>
+  
+  <!-- Sección de registro -->
+  <section>
+    <h2>Registrar Nueva Clase</h2>
+    <form id="formClase">
+      <label>Fecha:</label>
+      <input type="date" id="fecha" required>
+      
+      <label>Materia/Tema:</label>
+      <input type="text" id="materia" placeholder="Ej. Matemáticas - Fracciones" required>
+      
+      <label>Método de enseñanza:</label>
+      <select id="metodo">
+        <option value="Exposición">Exposición</option>
+        <option value="Trabajo en grupo">Trabajo en grupo</option>
+        <option value="Proyecto">Proyecto</option>
+        <option value="Discusión">Discusión</option>
+        <option value="Otro">Otro</option>
+      </select>
+      
+      <label>Resultados de estudiantes:</label>
+      <textarea id="resultados" placeholder="Ej. La mayoría comprendió el tema, algunos necesitan refuerzo"></textarea>
+      
+      <button type="submit">Guardar Clase</button>
+    </form>
+  </section>
+  
+  <!-- Sección de lista -->
+  <section>
+    <h2>Clases Registradas</h2>
+    <div id="listaClases"></div>
+  </section>
+  
+  <!-- Sección de estadísticas -->
+  <section>
+    <h2>Estadísticas</h2>
+    <p>Distribución de métodos de enseñanza usados:</p>
+    <!-- Gráfico más pequeño -->
+    <canvas id="graficoMetodos" width="250" height="150"></canvas>
+  </section>
+  
+  <script>
+    const form = document.getElementById('formClase');
+    const lista = document.getElementById('listaClases');
+    const ctx = document.getElementById('graficoMetodos').getContext('2d');
+    let clases = JSON.parse(localStorage.getItem('clases')) || [];
+    let grafico;
+
+    function mostrarClases() {
+      lista.innerHTML = '';
+      if (clases.length === 0) {
+        lista.innerHTML = '<p>No hay clases registradas aún.</p>';
+        return;
+      }
+      clases.forEach(clase => {
+        lista.innerHTML += `
+          <div class="registro">
+            <strong>${clase.fecha} - ${clase.materia}</strong><br>
+            Método: ${clase.metodo}<br>
+            Resultados: ${clase.resultados || "Sin resultados registrados"}
+          </div>`;
+      });
+    }
+
+    function actualizarGrafico() {
+      const conteo = {};
+      clases.forEach(clase => {
+        conteo[clase.metodo] = (conteo[clase.metodo] || 0) + 1;
+      });
+      const etiquetas = Object.keys(conteo);
+      const valores = Object.values(conteo);
+
+      if (grafico) grafico.destroy();
+
+      grafico = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: etiquetas,
+          datasets: [{
+            label: 'Cantidad de veces usado',
+            data: valores,
+            backgroundColor: 'rgba(75, 192, 192, 0.6)'
+          }]
+        },
+        options: {
+          responsive: false, // mantiene tamaño fijo
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { stepSize: 1 }
+            }
+          }
+        }
+      });
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const nuevaClase = {
+        fecha: document.getElementById('fecha').value,
+        materia: document.getElementById('materia').value,
+        metodo: document.getElementById('metodo').value,
+        resultados: document.getElementById('resultados').value
+      };
+      clases.push(nuevaClase);
+      localStorage.setItem('clases', JSON.stringify(clases));
+      mostrarClases();
+      actualizarGrafico();
+      form.reset();
+    });
+
+    mostrarClases();
+    actualizarGrafico();
+  </script>
+</body>
+</html>
